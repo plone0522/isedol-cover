@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이세돌 커버곡 복구 실황</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 방송 중계석 — 숫자가 말하게
+   IDEA: 공연장 LED 전광판 + 생중계 자막(실황 로그)
+   PICTURE: 멤버 색으로 채워지는 복구 진행 막대와 큰 숫자
+   COLOUR/TYPE: 밤 무대 #0e0c18, 멤버 고유색만 색으로. Do Hyeon 숫자 + Noto Sans KR
+   LAYOUT: 전광판(좌) + 실황 로그(우) → 카드 그리드 */
+:root{color-scheme:dark;--bg:#0e0c18;--panel:#17142a;--line:#2a2545;--ink:#eeeaf8;--mute:#9a93b8;--ok:#5eead4;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px);max-width:1320px;margin:0 auto}
+button,input,select{font:inherit;color:inherit}
+button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#221d3b;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+input,select{background:#110f20;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:16px;min-height:42px}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+h1{font:400 clamp(30px,4.4vw,48px)/1.05 "Do Hyeon",sans-serif;margin:0;text-wrap:balance}
+.sub{color:var(--mute);font-size:14px;margin:6px 0 0}
+.live{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;padding:6px 12px;border-radius:99px;background:#2a1220;color:#ff8fa8}
+.live i{width:10px;height:10px;border-radius:50%;background:#ff4d6d;animation:pulse 1.4s infinite}
+.live.off{background:#1d1a2e;color:var(--mute)}.live.off i{background:#555;animation:none}
+@keyframes pulse{50%{opacity:.25}}
+</style>
+<div class="band">
+<header>
+  <div><h1>이세계아이돌 커버곡 복구 실황</h1><p class="sub" id="sub">불러오는 중…</p></div>
+  <span class="live off" id="live"><i></i><span id="liveTxt">연결 중</span></span>
+</header>
+</div>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,2.4vw,28px)}
+.big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.big b{font:400 clamp(64px,10vw,120px)/.9 "Do Hyeon",sans-serif}
+.big span{font:400 clamp(22px,3vw,34px)/1 "Do Hyeon",sans-serif;color:var(--mute)}
+.big em{font-style:normal;font:400 clamp(28px,3.6vw,40px)/1 "Do Hyeon",sans-serif;color:var(--ok);margin-left:auto}
+.stack{display:flex;height:34px;border-radius:10px;overflow:hidden;background:#241f3d;margin:18px 0 6px}
+.stack div{height:100%;transition:width .8s ease}
+.mrows{display:grid;gap:10px;margin-top:20px}
+.mrow{display:grid;grid-template-columns:5.5em minmax(0,1fr) 6em;gap:12px;align-items:center;font-size:15px}
+.mrow .bar{height:14px;border-radius:7px;background:#241f3d;overflow:hidden}
+.mrow .bar div{height:100%;border-radius:7px;transition:width .8s ease}
+.mrow .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;font-size:14px;color:var(--mute)}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+h2{font:400 26px/1.1 "Do Hyeon",sans-serif;margin:0}
+.feed{list-style:none;margin:14px 0 0;padding:0;max-height:430px;overflow:auto}
+.feed li{display:grid;grid-template-columns:6.4em minmax(0,1fr);gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.feed time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.k{font-weight:700}.k.restore{color:var(--ok)}.k.hidden{color:var(--bad)}
+.empty{color:var(--mute);font-size:14px;padding:14px 0}
+</style>
+<div class="band" style="padding-top:0">
+<div class="top">
+  <section class="card" aria-label="복구 현황">
+    <div class="big"><b id="nRest">–</b><span id="nTot"></span><em id="pct"></em></div>
+    <div class="stack" id="stack"></div>
+    <div class="mrows" id="mrows"></div>
+    <div class="stats" id="stats"></div>
+  </section>
+  <section class="card" aria-label="실황 로그">
+    <h2>실황 로그</h2>
+    <ul class="feed" id="feed"></ul>
+  </section>
+</div>
+</div>
+
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 18px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.filters input{flex:1 1 180px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+@media(max-width:480px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.v{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.v .th{position:relative;aspect-ratio:16/9;background:#1e1a33;display:block}
+.v .th img{width:100%;height:100%;object-fit:cover;display:block}
+.v.wait .th img{filter:grayscale(1) brightness(.45)}
+.badge{position:absolute;left:8px;top:8px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+.b-rest{color:#0e0c18;background:var(--ok)}.b-wait{color:#ffd6d6;background:#5a1f2bdd}.b-new{color:#1a1300;background:var(--warn)}.b-ex{color:#ddd;background:#333d}.b-unk{color:#ddd;background:#444d}
+.v .body{padding:11px 13px 13px;display:grid;gap:5px}
+.v .t{font-weight:700;font-size:15px;line-height:1.35;text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.v .m{font-size:13px;color:var(--mute)}
+.more{display:block;margin:18px auto 0}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+</style>
+<div class="band" style="padding-top:0">
+  <h2>커버곡 목록</h2>
+  <div class="filters">
+    <div class="tabs" id="tabs"></div>
+    <select id="fMember" aria-label="멤버"></select>
+    <select id="fSec" aria-label="구분"><option value="">모든 구분</option><option>단체</option><option>유닛</option><option>개인</option><option>참여</option></select>
+    <select id="fSort" aria-label="정렬"><option value="chg">최근 변화순</option><option value="pub">업로드 최신순</option><option value="old">업로드 오래된순</option><option value="title">제목순</option></select>
+    <input id="fq" type="search" placeholder="곡 제목 검색" aria-label="곡 제목 검색">
+  </div>
+  <div class="grid" id="grid"></div>
+  <button class="more" id="btnMore" hidden>더 보기</button>
+  <p class="note">30분마다 GitHub가 유튜브에서 공개 여부를 확인해 이 페이지를 갱신합니다. 2025년 9월 21일 이전에 올라온 커버가 다시 공개되면 ‘복구됨’으로 셉니다. [광고] 곡은 비공개 대상이 아니어서 진행률에서 뺐습니다. 목록 출처: 나무위키 ‘이세계아이돌/커버 곡’ (2026년 12월 5일 기준).</p>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const M=[
+  {key:'아이네',color:'#a78bfa'},{key:'징버거',color:'#facc15'},{key:'릴파',color:'#6366f1'},
+  {key:'주르르',color:'#f472b6'},{key:'고세구',color:'#38bdf8'},{key:'비챤',color:'#4ade80'},
+  {key:'단체',color:'#f5f3ff'},{key:'유닛·합작',color:'#fb923c'},{key:'기타',color:'#6b6488'}];
+const color=k=>(M.find(m=>m.key===k)||M[8]).color;
+const CUT=new Date('2025-09-21T00:00:00+09:00');
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const mdhm=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+hm(t)};
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'};
+const isPub=s=>s==='public'||s==='unlisted';
+let covers=[],st=null,tab='all',shown=60,lastEvent='';
+
+function group(c){
+  if(c.sec==='단체')return '단체';
+  const ms=(c.members||'').split('+').filter(Boolean);
+  return ms.length===1?ms[0]:ms.length>1?'유닛·합작':'기타';
+}
+function rows(){
+  const V=st?.videos||{};
+  return covers.map(c=>{
+    const v=V[c.id]||{};const isNew=new Date(c.date+'T12:00:00+09:00')>=CUT;
+    const s=c.tag==='광고'?'ex':!v.status?'unk':isPub(v.status)?(isNew?'new':'rest'):'wait';
+    return {...c,...v,g:group(c),isNew,s};
+  });
+}
+const LABEL={rest:'복구됨',wait:'비공개',new:'신규 커버',ex:'광고곡',unk:'확인 전'};
+
+function render(){
+  const R=rows(),pool=R.filter(r=>r.s==='rest'||r.s==='wait'||(r.s==='unk'&&!r.isNew));
+  const rest=pool.filter(r=>r.s==='rest'),tot=pool.length;
+  $('#nRest').textContent=rest.length;
+  $('#nTot').textContent='/ '+tot+'곡 복구';
+  $('#pct').textContent=tot?Math.round(rest.length/tot*100)+'%':'';
+  $('#stack').innerHTML=tot?M.map(m=>{const n=rest.filter(r=>r.g===m.key).length;return n?`<div style="width:${n/tot*100}%;background:${m.color}" title="${esc(m.key)} ${n}곡"></div>`:''}).join(''):'';
+  $('#mrows').innerHTML=M.map(m=>{const a=pool.filter(r=>r.g===m.key);if(!a.length)return '';const n=a.filter(r=>r.s==='rest').length;
+    return `<div class="mrow"><span><i class="dot" style="background:${m.color}"></i>${esc(m.key)}</span><div class="bar"><div style="width:${n/a.length*100}%;background:${m.color}"></div></div><span class="n">${n} / ${a.length}</span></div>`}).join('');
+  const today=new Date().toDateString();
+  $('#stats').innerHTML=`<span>오늘 복구 <b>${R.filter(r=>r.restoredAt&&new Date(r.restoredAt).toDateString()===today).length}</b></span><span>아직 비공개 <b>${R.filter(r=>r.s==='wait').length}</b></span><span>마지막 확인 <b>${st?.checkedAt?mdhm(st.checkedAt)+' ('+ago(st.checkedAt)+')':'아직 없음'}</b></span>`;
+  $('#sub').textContent=st?.checkedAt?'GitHub가 30분마다 유튜브를 확인해 갱신합니다 · '+covers.length+'개 영상 추적':'첫 확인을 기다리는 중이에요. GitHub Actions에서 한 번 실행해 주세요.';
+
+  const byId=Object.fromEntries(R.map(r=>[r.id,r]));
+  const ev=st?.events||[];
+  $('#feed').innerHTML=ev.length?ev.slice(0,150).map(e=>{const r=byId[e.id]||{song:e.id,g:'기타'};
+    return `<li><time>${mdhm(e.t)}</time><div><span class="k ${e.type}">${e.type==='restore'?'복구':'다시 비공개'}</span> · <i class="dot" style="background:${color(r.g)}"></i>${esc(r.members||r.g)}<br><a href="https://www.youtube.com/watch?v=${esc(e.id)}" target="_blank" rel="noopener">${esc(r.song)}</a></div></li>`}).join('')
+    :'<li class="empty" style="display:block">아직 변화가 없어요. 커버곡이 공개로 바뀌면 여기에 기록됩니다.</li>';
+
+  const cnt={all:R.length};for(const r of R)cnt[r.s]=(cnt[r.s]||0)+1;
+  $('#tabs').innerHTML=[['all','전체'],['rest','복구됨'],['wait','비공개'],['new','신규'],['ex','광고곡'],['unk','확인 전']].filter(([k])=>k==='all'||cnt[k]).map(([k,l])=>`<button data-tab="${k}" aria-pressed="${tab===k}">${l} ${cnt[k]||0}</button>`).join('');
+  if(!$('#fMember').options.length)$('#fMember').innerHTML='<option value="">모든 멤버</option>'+M.slice(0,6).map(m=>`<option>${m.key}</option>`).join('');
+  const fm=$('#fMember').value,fs=$('#fSec').value,q=$('#fq').value.trim().toLowerCase(),so=$('#fSort').value;
+  let L=R.filter(r=>(tab==='all'||r.s===tab)&&(!fm||(r.members||'').includes(fm)||r.sec==='단체')&&(!fs||r.sec===fs)&&(!q||(r.song+' '+(r.title||'')).toLowerCase().includes(q)));
+  L.sort(so==='pub'?(a,b)=>b.date.localeCompare(a.date):so==='old'?(a,b)=>a.date.localeCompare(b.date):so==='title'?(a,b)=>a.song.localeCompare(b.song,'ko'):(a,b)=>(b.changedAt||'').localeCompare(a.changedAt||'')||b.date.localeCompare(a.date));
+  $('#grid').innerHTML=L.slice(0,shown).map(r=>{
+    const when=r.s==='rest'?(r.restoredAt&&!r.baseline?'복구 '+mdhm(r.restoredAt):'첫 확인 때 이미 공개'):'';
+    const u='https://www.youtube.com/watch?v='+esc(r.id);
+    return `<article class="v ${r.s==='wait'?'wait':''}"><a class="th" href="${u}" target="_blank" rel="noopener"><img loading="lazy" alt="" onerror="this.style.visibility='hidden'" src="https://i.ytimg.com/vi/${esc(r.id)}/mqdefault.jpg"><span class="badge b-${r.s}">${LABEL[r.s]}</span></a>
+    <div class="body"><a class="t" href="${u}" target="_blank" rel="noopener">${esc(r.song)}</a>
+    <div class="m"><i class="dot" style="background:${color(r.g)}"></i>${esc(r.members||r.g)} · ${esc(r.sec)}${r.tag?' · '+esc(r.tag):''}<br>업로드 ${r.date.replace(/-/g,'.')}${when?'<br>'+when:''}</div></div></article>`}).join('')||'<p class="empty">조건에 맞는 곡이 없어요.</p>';
+  $('#btnMore').hidden=L.length<=shown;
+}
+
+async function load(){
+  const live=$('#live'),lt=$('#liveTxt');
+  try{
+    const bust='?t='+Date.now();
+    const [c,s]=await Promise.all([fetch('covers.json'+bust).then(r=>r.json()),fetch('status.json'+bust).then(r=>r.ok?r.json():null).catch(()=>null)]);
+    covers=c;
+    const top=s?.events?.[0];const key=top?top.t+top.id:'';
+    if(lastEvent&&key&&key!==lastEvent&&top.type==='restore'&&document.hidden)document.title='(복구!) 이세돌 커버곡 복구 실황';
+    lastEvent=key;st=s;
+    live.classList.remove('off');lt.textContent=s?.checkedAt?'LIVE · '+ago(s.checkedAt)+' 확인':'첫 확인 대기';
+    render();
+  }catch(e){live.classList.add('off');lt.textContent='불러오기 실패, 다시 시도 중';}
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;shown=60;render()}});
+for(const id of ['#fMember','#fSec','#fSort'])$(id).addEventListener('change',()=>{shown=60;render()});
+$('#fq').addEventListener('input',()=>{shown=60;render()});
+$('#btnMore').addEventListener('click',()=>{shown+=60;render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){document.title='이세돌 커버곡 복구 실황';load()}});
+load();setInterval(load,120000);
+}
+</script>
+</body>
+</html>
